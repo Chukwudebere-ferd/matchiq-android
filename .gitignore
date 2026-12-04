@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Local Capacitor / Android state
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/
+android/.idea/
+*.iml
+
+# Secrets: these must never be committed
+*.p12
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+service-account*.json
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log

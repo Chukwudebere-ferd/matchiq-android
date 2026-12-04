@@ -1,0 +1,19 @@
+# Normalize text, but keep the files that Linux executes on LF.
+* text=auto
+
+# Gradle wrapper is executed by bash in CI. CRLF here breaks the build.
+gradlew text eol=lf
+gradle/wrapper/gradle-wrapper.properties text eol=lf
+*.sh text eol=lf
+
+# Windows launchers stay CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets
+*.jar binary
+*.png binary
+*.webp binary
+*.jpg binary
+*.jpeg binary
+*.p12 binary

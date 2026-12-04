@@ -1,0 +1,19 @@
+{
+  "name": "matchiq-android",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Native Android shell for MatchIQ (https://matchiq.cv)",
+  "scripts": {
+    "sync": "cap sync android",
+    "keystore": "node scripts/generate-keystore.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3",
+    "typescript": "^5"
+  }
+}
