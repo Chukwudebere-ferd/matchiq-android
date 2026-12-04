@@ -108,6 +108,9 @@ If the config file is ever regenerated, verify before replacing the secret:
 No Android SDK or Android Studio is required on a developer machine. Node and
 git are enough.
 
+Builds need **JDK 21**. Capacitor 8 sets `sourceCompatibility JavaVersion.VERSION_21`
+in its Gradle files; JDK 17 fails with `invalid source release: 21`.
+
 ```bash
 npm install
 npx cap sync android

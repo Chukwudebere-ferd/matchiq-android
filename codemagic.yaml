@@ -27,7 +27,9 @@ workflows:
       groups:
         - firebase
       node: 22.14.0
-      java: 17
+      # Capacitor 8 compiles against Java 21. The macOS image defaults to 17,
+      # so this must be explicit or javac fails with "invalid source release: 21".
+      java: 21
 
     cache:
       cache_paths:
@@ -80,6 +82,11 @@ workflows:
 
       - name: Sync Capacitor
         script: npx cap sync android
+
+      - name: Java version
+        script: |
+          echo "JAVA_HOME=${JAVA_HOME:-unset}"
+          java -version 2>&1
 
       - name: Build debug APK
         script: |
