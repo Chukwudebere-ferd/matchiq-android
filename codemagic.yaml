@@ -1,0 +1,91 @@
+# Codemagic build pipeline for the MatchIQ Android shell.
+#
+# This is the fallback CI. GitHub Actions (.github/workflows/android.yml) does
+# the same job and is preferred; this file exists so an account-level GitHub
+# billing lock cannot block APK delivery.
+#
+# One-time setup in the Codemagic UI:
+#   1. Add the repository Chukwudebere-ferd/matchiq-android.
+#   2. Environment variables -> add a variable named GOOGLE_SERVICES_JSON whose
+#      value is the base64 of android/app/google-services.json, assign it to a
+#      group named "firebase", and tick Secret.
+#   3. Optional: create a webhook so pushes to main build automatically.
+#
+# Codemagic only injects UI variables into a build when their group is listed
+# in environment.groups below, which is why the group name has to match.
+#
+# A build without GOOGLE_SERVICES_JSON fails on purpose. The Gradle build would
+# otherwise succeed and quietly ship an app with no push notifications.
+
+workflows:
+  android-debug:
+    name: MatchIQ debug APK
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    environment:
+      groups:
+        - firebase
+      node: 22.14.0
+      java: 17
+
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $CM_BUILD_DIR/node_modules
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+      cancel_previous_builds: true
+
+    scripts:
+      - name: Install Node dependencies
+        script: npm ci
+
+      - name: Write Firebase config from secret
+        script: |
+          if [ -z "${GOOGLE_SERVICES_JSON:-}" ]; then
+            echo "GOOGLE_SERVICES_JSON is not set."
+            echo "Add it under Environment variables and mark it as secret."
+            echo "Value: base64 of android/app/google-services.json"
+            exit 1
+          fi
+
+          node -e "require('fs').writeFileSync('android/app/google-services.json', Buffer.from(process.env.GOOGLE_SERVICES_JSON, 'base64'))"
+
+      - name: Verify Firebase config
+        script: |
+          node -e "
+            const j = require('./android/app/google-services.json');
+            const want = '760874218560';
+            if (j.project_info.project_number !== want) {
+              console.error('Wrong Firebase project:', j.project_info.project_number, 'expected', want);
+              process.exit(1);
+            }
+            const ok = (j.client[0].oauth_client || []).some(
+              o => (o.android_info && o.android_info.certificate_hash || '')
+                .toLowerCase().replace(/:/g, '') === '1e8c03eba74f322d596303a7383d0f1493db4b6d'
+            );
+            if (!ok) {
+              console.error('No OAuth client matches the release SHA-1. Google sign-in would fail.');
+              process.exit(1);
+            }
+            console.log('Firebase config OK:', j.project_info.project_id);
+          "
+
+      - name: Sync Capacitor
+        script: npx cap sync android
+
+      - name: Build debug APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+    artifacts:
+      - android/app/build/outputs/apk/debug/*.apk

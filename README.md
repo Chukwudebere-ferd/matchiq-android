@@ -61,6 +61,48 @@ Rules:
 3. Losing it means every existing user must uninstall and reinstall to receive
    future updates.
 
+## Firebase project
+
+Push notifications run on Firebase Cloud Messaging. The config file
+
+```
+android/app/google-services.json
+```
+
+is **not committed**. It is injected from a secret at build time.
+
+Strictly speaking it is not sensitive: it contains a project id, project
+number, package name, and a public API key, all of which ship inside the APK and
+are extractable from it. It is kept out of git anyway because the key pattern
+trips secret scanners and produces a rejected push, and because a config file
+that varies by environment should never be baked into a commit.
+
+The file is stored **base64 encoded** in a secret named `GOOGLE_SERVICES_JSON`:
+
+- GitHub: repository **Settings → Secrets and variables → Actions**
+- Codemagic: application **Environment variables** (mark it as secret)
+
+Base64 is used because secrets must not contain raw newlines.
+
+Project: `matchiq-516116` (number `760874218560`).
+
+That project is not arbitrary. It holds the **Web** OAuth client whose id is in
+`GOOGLE_CLIENT_ID` on the web app. Native Google sign-in only works when the
+Android client and that Web client live in the same project, because Google
+returns an ID token whose `aud` claim is the Web client id, and Better Auth
+verifies that audience. Registering the app in a different Firebase project
+produces tokens the server rejects.
+
+The other secret is the **service account key** used by the server to send push.
+It lives in the web repo's environment (`FIREBASE_SERVICE_ACCOUNT` on Vercel),
+never here, and is blocked by `service-account*.json` in `.gitignore`.
+
+If the config file is ever regenerated, verify before replacing the secret:
+
+- `project_info.project_number` is `760874218560`
+- an `oauth_client` entry has `android_info.certificate_hash` equal to the
+  keystore SHA-1, lowercase with colons stripped
+
 ## Building
 
 No Android SDK or Android Studio is required on a developer machine. Node and
@@ -72,11 +114,20 @@ npx cap sync android
 ```
 
 `cap sync` copies the plugin list and config into `android/`. The APK itself is
-built by GitHub Actions:
+built in CI, by either of two pipelines:
 
-- Workflow: `.github/workflows/android.yml`
-- Trigger: push to `main`, or manual `workflow_dispatch`
-- Output: an APK artifact attached to the workflow run
+| Pipeline | File | Status |
+| --- | --- | --- |
+| GitHub Actions | `.github/workflows/android.yml` | preferred; currently blocked by an account billing lock, unrelated to this repo |
+| Codemagic | `codemagic.yaml` | fallback, 500 free minutes/month |
+
+Both do the same thing: install dependencies, write `google-services.json` from
+the `GOOGLE_SERVICES_JSON` secret, run `cap sync`, run `assembleDebug`, upload
+the APK.
+
+Codemagic only injects variables that belong to a group listed in
+`environment.groups`. This repo expects a group named **`firebase`** holding
+`GOOGLE_SERVICES_JSON`.
 
 Download the artifact, transfer it to a device, install. Debug builds are signed
 with a throwaway key generated on the runner, so a debug install must be
@@ -89,7 +140,8 @@ capacitor.config.ts      app id, name, server URL
 web/                     local placeholder / offline page (required by Capacitor)
 scripts/                 keystore generation
 android/                 generated native project (committed on purpose)
-.github/workflows/       APK build
+.github/workflows/       GitHub Actions APK build
+codemagic.yaml           Codemagic APK build (fallback)
 ```
 
 `android/` is committed so native changes are reviewable and CI builds exactly
@@ -108,7 +160,8 @@ what is in git.
 ## Status
 
 - [x] Repository, Capacitor config, CI skeleton
-- [ ] Google Cloud project and Android OAuth client
+- [x] Google Cloud project and Android OAuth client
+- [x] Firebase project and `google-services.json`
 - [ ] Push notifications (FCM)
 - [ ] Native Google sign-in with OTP fallback
 - [ ] Shell polish: back button, safe areas, WebView version gate

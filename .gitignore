@@ -15,8 +15,11 @@ android/.idea/
 *.jks
 *.keystore
 keystore.properties
-google-services.json
 service-account*.json
+# Injected from the GOOGLE_SERVICES_JSON secret at build time. See README.md.
+# Not a real secret, but committing it trips secret scanners and pins
+# environment config into git.
+google-services.json
 .env
 .env.*
 
