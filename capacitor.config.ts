@@ -12,10 +12,15 @@ const config: CapacitorConfig = {
   webDir: "web",
 
   server: {
-    // Production only. Never point this at localhost or a preview deployment:
-    // every installed APK would follow it and break.
-    url: "https://matchiq.cv",
+    // The apex domain 308-redirects to www, and Capacitor sends any navigation
+    // to a host outside server.url to the system browser. Loading the apex
+    // therefore hands the redirect to Chrome and the app never shows a page.
+    // Point at the canonical host so the first request is not a redirect.
+    url: "https://www.matchiq.cv",
     androidScheme: "https",
+    // Belt and braces: if the site ever emits an apex link, keep it in the
+    // WebView instead of escaping to the browser.
+    allowNavigation: ["matchiq.cv", "www.matchiq.cv"],
   },
 
   android: {

@@ -15,7 +15,7 @@ an installable identity, native push notifications, and (later) deep links.
 
 ```
 APK (this repo)
-└── Android WebView ──► https://matchiq.cv  (the real application)
+└── Android WebView ──► https://www.matchiq.cv  (the real application)
 ```
 
 `capacitor.config.ts` sets `server.url` to production. The WebView loads the
@@ -31,13 +31,30 @@ Consequences you must know:
 - The app does not work offline beyond the placeholder in `web/`. MatchIQ needs
   a network connection.
 
+### Why the URL is `www`
+
+The apex `matchiq.cv` answers with a `308` to `www.matchiq.cv`. Capacitor's
+`Bridge.launchIntent` sends any navigation whose host differs from `server.url`
+to the system browser via `Intent.ACTION_VIEW`. A redirect counts as navigation,
+so pointing `server.url` at the apex made every launch open Chrome instead of
+showing the app.
+
+Rules that follow:
+
+1. `server.url` must be the **canonical** host, the one that answers `200`
+   directly. Verify with `curl -sI https://<host>` before changing it.
+2. Never point it at a host that redirects, at a preview deployment, or at
+   localhost.
+3. `server.allowNavigation` lists hosts that stay inside the WebView. Keep the
+   apex there as a safety net.
+
 ## Permanent identifiers
 
 | Value | Where | Rule |
 | --- | --- | --- |
 | `cv.matchiq.app` | `capacitor.config.ts`, `android/app/build.gradle` | Cannot change after Play Store publish. Changing it creates a different app and orphans existing users. |
 | Signing key | `matchiq-release.p12`, never in this repo | Cannot change. A different key means existing installs cannot update and must be uninstalled. |
-| `https://matchiq.cv` | `capacitor.config.ts` | Changing it requires a new APK. |
+| `https://www.matchiq.cv` | `capacitor.config.ts` | Changing it requires a new APK. Must be the canonical host — see below. |
 
 ## Signing key
 
